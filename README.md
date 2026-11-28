@@ -15,7 +15,9 @@ This is an external PC overlay. It does not read game memory, modify game files,
 
 ## Run on Windows
 
-Use a Windows build from this fork's Releases page or Actions artifacts. Extract the entire folder, then run `Genshin Collection Assist.exe`. Keep its accompanying files together.
+Download **GenshinCollectionAssist-Setup-…exe** from this fork's [Releases page](https://github.com/PandaM4id/GenshinMapOverlay/releases) and run it. The installer offers a destination folder, language selection, and desktop/Start menu shortcuts. It installs for your Windows user and preserves the app's existing collection profiles.
+
+A portable ZIP is also available for the initial release: extract the entire folder and run `Genshin Collection Assist.exe`, keeping its accompanying files together.
 
 1. Exit the original overlay before starting this fork; both use the same default shortcuts.
 2. Run Genshin in borderless or windowed mode and select your overlay profile.
@@ -59,7 +61,7 @@ npm run test:media
 npm run dist:dir
 ```
 
-The runnable Windows folder is `dist/win-unpacked`. `npm run dist` builds an installer. Windows CI checks collection/media behavior and uploads a build artifact. The inherited macOS workflow is retained, but this fork's changes have been tested on Windows only.
+The runnable Windows folder is `dist/win-unpacked`. `npm run dist -- --publish never` builds the installer EXE. Windows CI checks collection/media behavior and uploads the installer as an artifact. The inherited macOS workflow is retained, but this fork's changes have been tested on Windows only.
 
 Optional delivery packaging (requires Python):
 

@@ -19,6 +19,7 @@ FlavioForci/GenshinMapOverlay. Keep upstream attribution and history intact.
   should use hidden-window launch flags.
 - For collection changes, run `npm run test:collection`. For media changes, run
   `npm run test:media`. Check modified JavaScript syntax and run `git diff --check`.
-- Use `npm run dist:dir` to build the Windows folder. Never overwrite user profiles
+- Releases should offer the installer EXE, built with `npm run dist -- --publish never`.
+  Use `npm run dist:dir` when a portable Windows folder is needed. Never overwrite user profiles
   when updating an installed copy. Use releases/artifacts for compiled downloads.
 - Document what was verified on live gameplay separately from synthetic checks.

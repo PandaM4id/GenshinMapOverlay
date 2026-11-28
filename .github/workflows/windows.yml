@@ -21,10 +21,10 @@ jobs:
       - run: npm ci
       - run: npm run test:collection
       - run: npm run test:media
-      - run: npm run dist:dir
+      - run: npm run dist -- --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: Genshin-Collection-Assist-Windows
-          path: dist/win-unpacked/
+          name: Genshin-Collection-Assist-Installer
+          path: dist/GenshinCollectionAssist-Setup-*.exe
           if-no-files-found: error
           retention-days: 14
