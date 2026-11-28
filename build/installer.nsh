@@ -19,7 +19,7 @@
       Abort
     ${EndIf}
 
-    ${NSD_CreateLabel} 0 0 100% 24u "Which language should Genshin Map Overlay use? You can change it later in the tray menu (Language / Sprache)."
+    ${NSD_CreateLabel} 0 0 100% 24u "Which language should Genshin Collection Assist use? You can change it later in the tray menu (Language / Sprache)."
     Pop $0
     ${NSD_CreateRadioButton} 10u 34u 100% 12u "English"
     Pop $LanguageRadioEnglish

@@ -1,0 +1,17 @@
+const fs = require('fs');
+const file = require('path').join(__dirname, '../package.json');
+const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+pkg.name = 'genshin-collection-assist';
+pkg.productName = 'Genshin Collection Assist';
+pkg.version = '1.1.5-assist.2';
+pkg.description = 'Experimental English reward hints with manual collection confirmation. Based on GenshinMapOverlay.';
+pkg.build.appId = 'local.genshin-collection-assist';
+pkg.build.productName = pkg.productName;
+pkg.build.nsis.shortcutName = pkg.productName;
+pkg.build.nsis.artifactName = 'GenshinCollectionAssist-Setup-${version}.exe';
+pkg.build.asar = false;
+pkg.build.win.signAndEditExecutable = false;
+pkg.scripts['test:collection'] = 'node --test tools/collection-test.js && node tools/ocr-smoke.js';
+pkg.scripts['test:media'] = 'node --test tools/media-test.js';
+pkg.scripts['dist:dir'] = 'electron-builder --win --dir --publish never';
+fs.writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);

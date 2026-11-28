@@ -6,5 +6,13 @@ server/.wrangler/
 .wrangler/
 .claude/
 testbilder/
+test-runtime/
+*.log
+*.log.old
+*.dmp
+.env
+.env.*
+!.env.example
+local-backups/
 reddit-post.md
 server/tools/import-*.js

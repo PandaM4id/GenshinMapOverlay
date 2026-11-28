@@ -1,189 +1,82 @@
-# Genshin Map Overlay
+# Genshin Collection Assist
 
-Every map marker, right on your **in-game map**. Press **M** in Genshin Impact and the overlay lays
-chests, oculi, puzzles and 690 more marker types onto the map, with a photo of every spot. It follows
-when you drag and zoom, and it never touches the game.
+A personal fork of [FlavioForci/GenshinMapOverlay](https://github.com/FlavioForci/GenshinMapOverlay), adding experimental English reward hints and fixes for media previews and notifications. The original overlay's map recognition, marker data, profiles, and shortcuts form the foundation of this project.
 
-**[Download the latest version](https://github.com/FlavioForci/GenshinMapOverlay/releases/latest)** ·
-[Website](https://genshin-map-overlay.pages.dev) · [Discord](https://discord.gg/TaKd4BU8f) ·
-[Support on Ko-fi](https://ko-fi.com/s/819525a108)
+This is an external PC overlay. It does not read game memory, modify game files, or send gameplay inputs. It is not affiliated with HoYoverse.
 
-Deutsche Anleitung: [README.de.md](README.de.md)
+## What this fork adds
 
-## Features
+- **Reward hints:** local OCR recognizes English Primogem and Oculus messages near a tracked marker. Check the item and confirm with **Alt+E**. Nothing is automatically marked as collected.
+- **Photos that stay open:** enlarging a photo pauses map tracking. Close it with **Close image** or by clicking the backdrop.
+- **Default-browser videos:** guide thumbnails open YouTube in your normal browser, with success/error feedback.
+- **Quiet hotkeys:** successful shortcut re-registration no longer produces repeated notifications.
+- **Separate storage:** settings and profiles use `%APPDATA%\Genshin Collection Assist`, independently of the original overlay.
+- **Startup recovery:** the profile picker retries showing itself if Windows overrides its initial display request.
 
-- Markers on the in-game map, placed by image recognition. They follow while you drag and zoom.
-- Markers on the minimap too, while you explore (switch on under **Settings**). Walk up to one and press **Alt+E**
-  to mark it as found.
-- Click a marker for the community's top-voted photo of the spot, plus a video where there is one.
-- Right-click marks a marker as found. Hide found ones with one key and see your progress per type.
-- Profiles: a separate list of found markers for each account, with automatic backups.
-- 690+ marker types in categories, with search.
-- Hotkeys that work in game, English and German, scales with your resolution up to 4K.
+## Run on Windows
 
-## Installation
+Use a Windows build from this fork's Releases page or Actions artifacts. Extract the entire folder, then run `Genshin Collection Assist.exe`. Keep its accompanying files together.
 
-1. Download `GenshinMapOverlay-Setup-<version>.exe` from
-   [Releases](https://github.com/FlavioForci/GenshinMapOverlay/releases/latest).
-2. Run it. Windows may say **"Windows protected your PC"** because the app isn't code-signed yet:
-   click **More info**, then **Run anyway**.
-3. Pick the overlay language (English or German) and install. No admin rights needed.
-4. The overlay starts and sits in the system tray (compass icon next to the clock). On first start it
-   downloads the marker data and map recognition, which takes a few seconds.
-5. Start the game from the tray menu with **Start Genshin borderless**.
-6. Open the map in game with **M**. The markers appear on their own.
+1. Exit the original overlay before starting this fork; both use the same default shortcuts.
+2. Run Genshin in borderless or windowed mode and select your overlay profile.
+3. Press **F8** and enable **Reward hints (English, experimental)**. This also enables minimap tracking.
+4. Open the in-game map with **M**, then close it. Repeat after teleporting to refresh the position anchor.
+5. When the **Nearby … Alt+E** prompt appears, confirm the item you actually collected with **Alt+E**.
 
-Tip: tray menu → **Start with Windows**, so the overlay is always ready.
+Alt+E only operates when a nearby marker is available. If it does nothing, check that minimap tracking is enabled. The tray menu's **Enable hotkeys in game** starts the inherited Windows shortcut helper when needed.
 
-### Requirements
+| Key / action | Result |
+| --- | --- |
+| F7 | Pause/resume the overlay |
+| F8 | Open/close the marker panel |
+| F9 | Show/hide found markers |
+| Alt+E | Mark the offered nearby item as found |
+| Left-click a map marker | Open its photo and guide card |
+| Right-click a map marker | Toggle its found state, including undoing an incorrect mark |
 
-- Windows 10 (version 2004 or newer) or Windows 11
-- Genshin Impact for PC, in borderless or window mode (not exclusive fullscreen, see below)
-- Tested at 1920×1080 and 4K
+## Limitations
 
-### macOS (Apple Silicon, beta)
+Reward text is a hint, not proof of a specific collection. Quest rewards, nearby markers, and OCR mistakes can produce misleading suggestions. Some pickups do not show recognized text. Confirm the correct item yourself.
 
-There is a Mac version for Apple Silicon (M1 and newer). It isn't tested as much as the Windows
-version yet, so please report anything odd on [Discord](https://discord.gg/TaKd4BU8f).
+This does not retrieve your complete past collection history or synchronize the checklist with HoYoLAB. The inherited minimap tracker is primarily designed for 16:9 layouts. Other aspect ratios, caves, and changed HUD layouts may affect accuracy.
 
-1. Download `GenshinMapOverlay-<version>-mac-arm64.zip` from
-   [Releases](https://github.com/FlavioForci/GenshinMapOverlay/releases/latest), unzip it and move
-   **Genshin Map Overlay.app** to your Applications folder.
-2. The app isn't signed with an Apple developer certificate, so macOS blocks the first start. Open
-   **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. Alternatively, in
-   Terminal: `xattr -dr com.apple.quarantine "/Applications/Genshin Map Overlay.app"`
-3. Allow screen recording: **System Settings → Privacy & Security → Screen Recording**, switch on
-   **Genshin Map Overlay**, then quit and restart the overlay.
-4. The overlay lives in the menu bar (compass icon), there is no Dock icon. On Mac keyboards the
-   F keys may need **fn**.
+OCR runs locally with a bundled English model. The inherited app still downloads public map data, icons, and community media. HoYoverse does not officially endorse this overlay.
 
-"Start Genshin borderless" and the hotkey helper are Windows-only and not needed on a Mac.
+## Development
 
-## How to use it
+Use Node.js 24 with npm:
 
-| Key | What it does |
-|---|---|
-| **M** (in game) | Open the map, markers appear automatically |
-| **F7** | Overlay on/off (off = no screen capture, no CPU use) |
-| **F8** | Open/close the marker panel |
-| **F9** | Show/hide found markers |
-| **F10** | Change marker opacity |
-| **Alt+E** | Mark the nearby marker as found (only while the prompt next to the minimap shows) |
-
-- **Left-click a marker:** the spot card opens with the photo or video. Click the photo to enlarge it.
-- **Right-click a marker:** mark it as found (or not found again).
-- **Panel:** pick a category tile to unfold its marker types, tick which ones to show, search by name.
-  **Settings** at the bottom: size, opacity, minimap markers, screenshots and keys.
-  You can also open it with the **Markers** tab on the right edge of the map.
-- Clicks next to markers go to the game as usual (drag, zoom, set waypoints).
-- Outside the map the game locks the mouse. Hold **Alt** to click in the panel there.
-
-Found markers are saved only on your PC (`%APPDATA%\Genshin Map Overlay\found.json`).
-
-### Profiles and backups
-
-- On start the overlay asks which profile you play with. Each profile has its own list of found
-  markers, e.g. for a second account. Your existing list is **Profile 1**.
-- In that window you can add, rename and delete profiles. Switch later in the panel (**Switch**) or
-  in the tray menu (**Profile**). Untick **Ask on start** if you only need one.
-- Before the first change after each start the overlay backs up the list (the last 20 per profile).
-  If the file gets damaged, it loads the newest backup by itself. Deleted profiles also end up there.
-  Tray menu → **Advanced** → **Open backups folder**.
-
-### Minimap
-
-- Off by default. Switch it on in the panel under **Settings** (**Markers on the minimap**) or in the
-  tray menu.
-- After starting the overlay or after a teleport, open the map once with **M** and close it again.
-  The map opens centered on you, so the overlay knows where you are and shows the ticked marker
-  types on the minimap.
-- Walk close to a marker: it gets a ring and a prompt appears next to the minimap. **Alt+E** marks it
-  as found. The key is only taken while the prompt shows.
-- Tested at 16:9 resolutions in fullscreen or borderless. In window mode or at other aspect ratios
-  (16:10, 21:9) the minimap markers may not show yet; the map markers work everywhere.
-
-## Is it safe for my account?
-
-The overlay is a separate, see-through window. It
-
-- does **not** read or change the game's memory or files,
-- injects **nothing** (no DLL, no graphics hook),
-- sends **no** keys or clicks to the game.
-
-To know where the map is, it takes a normal screen capture, the same way OBS or Discord screen sharing
-does. HoYoverse doesn't officially approve any overlay, so nobody can promise zero risk, but a window
-that never touches the game is the safest way to build one.
-
-## Troubleshooting
-
-- **No markers:** Genshin's exclusive fullscreen hides every other window. Start the game with
-  **Start Genshin borderless** from the tray menu, or choose window mode in the game's graphics
-  settings. With several monitors, pick the right one under **Screen with the game** in the tray menu.
-- **Hotkeys don't work in game:** Genshin runs as administrator, and Windows only passes hotkeys to
-  programs with the same rights. The overlay starts a small helper for F7–F10 and Windows asks once
-  for permission. If you declined: tray menu → **Enable hotkeys in game**. The panel also opens with
-  the tab on the map.
-- **"Screen capture failed":** the overlay was started as administrator. Start it normally.
-- **A key is taken:** the overlay tells you on start. Change it in the settings file.
-- **Markers look off:** post a screenshot of the open map (`Win` + `Print`) in the
-  [Discord](https://discord.gg/TaKd4BU8f).
-
-## Settings
-
-Tray menu → **Advanced** → **Open settings file**, then **Reload settings**.
-
-| Key | Meaning |
-|---|---|
-| `hotkeys` | Keys, e.g. `"F7"`, `"Alt+M"`, `"Ctrl+Shift+F1"` (easier: panel → **Settings**) |
-| `markerSize` | Marker size in pixels at 1080p (also in the panel settings) |
-| `language` | `"en"` or `"de"`; empty = from the setup or Windows |
-| `showInCaptures` | `true` = overlay shows up in screenshots, recordings and streams (also in the panel settings) |
-| `minimap` | `true` = markers on the minimap, off by default (also in the panel settings and tray menu) |
-| `nearbyRadius` | How close a marker must be for the Alt+E prompt, in map pixels (default 7) |
-| `askProfile` | `false` = don't ask for the profile on start (also in the profile window) |
-| `genshinPath` | Path to `GenshinImpact.exe` if it isn't found automatically |
-
-## Privacy
-
-The overlay downloads marker data, photos and the map recognition from
-`genshin-map-overlay.pages.dev`, and YouTube preview images for spots with a video. It uploads
-nothing. Screen captures stay on your PC and are never saved.
-
-## Uninstall
-
-Windows Settings → Apps → **Genshin Map Overlay**. Settings, cache and found markers are in
-`%APPDATA%\Genshin Map Overlay` and can be deleted afterwards.
-
-## Building from source
-
-Requires [Node.js](https://nodejs.org) 20 or newer.
-
-```bash
-npm install
-```
-
-```bash
+```sh
+npm ci
 npm start
 ```
 
-Build the installer (ends up in `dist\`):
+Checks and Windows packaging:
 
-```bash
-npm run dist
+```sh
+npm run test:collection
+npm run test:media
+npm run dist:dir
 ```
 
-| Path | Contents |
-|---|---|
-| `src/main.js` | Main process: windows, hotkeys, tray, data |
-| `src/overlay/` | Transparent overlay: markers, panel, spot card |
-| `src/tracker/` | Hidden window: screen capture and map recognition (ORB + optical flow) |
-| `src/data/` | Download and cache of the data, categories, found markers |
-| `src/shared/` | Code shared by overlay, tracker and tools (texts, map math, UI zones) |
-| `server/` | Website and data server (Cloudflare Pages), the data itself isn't in the repository |
-| `tools/match-test.js` | Test for the map recognition with real or synthetic screenshots |
+The runnable Windows folder is `dist/win-unpacked`. `npm run dist` builds an installer. Windows CI checks collection/media behavior and uploads a build artifact. The inherited macOS workflow is retained, but this fork's changes have been tested on Windows only.
+
+Optional delivery packaging (requires Python):
+
+```sh
+python tools/finish-delivery.py --output-dir dist/delivery
+```
+
+`tools/startup-smoke.js` checks startup using an isolated inactive profile. Test profiles and logs are ignored by Git. Launch the actual interactive overlay normally; avoid forcing it into hidden-window mode.
+
+## Verification and maintenance
+
+Automated checks cover reward-text filtering, stale OCR results, cooldowns, synthetic OCR images, photo dismissal behavior, and video launch feedback. Nearby marking, persistent photos, and video guides were also tried during live PC use. Recognition accuracy across different gameplay conditions has not been measured.
+
+This fork is the home for future requested improvements. `origin` points here and `upstream` points to the original repository; upstream updates should be reviewed before merging.
 
 ## Credits
 
-Fan project, not affiliated with or endorsed by HoYoverse. Genshin Impact and all related names and
-images are trademarks of HoYoverse. Marker data and photos come from the community of
-[genshin-impact-map.appsample.com](https://genshin-impact-map.appsample.com), .
+- Original overlay: [FlavioForci/GenshinMapOverlay](https://github.com/FlavioForci/GenshinMapOverlay). See [the upstream README](README.upstream.md) for its full documentation and project links.
+- Local text recognition: [Tesseract.js](https://github.com/naptha/tesseract.js) and [Tesseract language data](assets/ocr/README.md).
+- Map data, community media, and recognition dependencies retain their original attribution and terms.

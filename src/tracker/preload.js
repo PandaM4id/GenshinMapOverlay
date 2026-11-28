@@ -5,6 +5,7 @@ const EVENTS = ['tracker:settings', 'tracker:rebuild', 'tracker:restart-capture'
 
 contextBridge.exposeInMainWorld('trackerApi', {
   settings: () => ipcRenderer.invoke('tracker:settings'),
+  rewardFrame: (bytes) => ipcRenderer.invoke('tracker:reward-frame', bytes),
   tile: (z, x, y) => ipcRenderer.invoke('tracker:tile', z, x, y),
   prefetch: (levels) => ipcRenderer.invoke('tracker:prefetch', levels),
   loadReference: (key) => ipcRenderer.invoke('tracker:reference-load', key),

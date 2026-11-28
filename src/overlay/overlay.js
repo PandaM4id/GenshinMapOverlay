@@ -27,6 +27,7 @@ let minimap = null;
 // angebotener Marker in der Nähe (Index in data.markers) und kurz die Bestätigung nach dem Markieren
 let nearby = -1;
 let nearbyDoneUntil = 0;
+let collectionHint = null;
 let visibility = 0;
 let hover = -1;
 let drawnCount = 0;
@@ -396,6 +397,7 @@ function drawMinimap() {
 function setNearby(index) {
   if (index === nearby) return;
   nearby = index;
+  collectionHint = null;
   api.nearby(index >= 0 ? data.markers.id[index] : null);
   renderNearby();
 }
@@ -414,6 +416,9 @@ function renderNearby() {
     iconUrl(type.key).then((url) => { if (url) $('nearby-icon').src = url; });
   }
   $('nearby-action').textContent = done ? `✓ ${tt('ui.nearbyDone')}` : tt('ui.nearbyAction', { key: (settings.hotkeys || {}).markNearby || 'Alt+E' });
+  if (!done && collectionHint && nearby >= 0 && collectionHint.id === data.markers.id[nearby]) {
+    $('nearby-action').textContent = `${collectionHint.signal} — check item, then ${(settings.hotkeys || {}).markNearby || 'Alt+E'}`;
+  }
   el.hidden = false;
 }
 
@@ -689,7 +694,17 @@ function mediaTile(item) {
     play.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z"/></svg>';
     badge.textContent = 'YouTube';
     tile.append(play);
-    tile.addEventListener('click', () => api.openLink(item.url));
+    tile.addEventListener('click', async (event) => {
+      event.stopPropagation();
+      tile.disabled = true;
+      try {
+        const result = await api.openLink(item.url);
+        if (!result || !result.ok) showToast('Could not open the video. Please try again.');
+        else showToast('Opened video in your default browser.');
+      } catch {
+        showToast('Could not open the video. Please try again.');
+      } finally { tile.disabled = false; }
+    });
     loadMediaImage(tile, img, `yt:${item.videoId}`, () => api.videoThumb(item.videoId));
   } else {
     tile.title = tt('spot.enlarge');
@@ -697,7 +712,8 @@ function mediaTile(item) {
       badge.textContent = `▲ ${item.votes}`;
       badge.title = tt('spot.votes', { n: item.votes });
     }
-    tile.addEventListener('click', () => {
+    tile.addEventListener('click', (event) => {
+      event.stopPropagation();
       if (img.src) openLightbox(img.src);
     });
     loadMediaImage(tile, img, item.image, () => api.commentImage(item.image));
@@ -726,8 +742,10 @@ async function loadMediaImage(tile, img, key, fetchBytes) {
 }
 
 function openLightbox(url) {
+  clearTimeout(spotCloseTimer);
   $('lightbox-img').src = url;
   $('lightbox').hidden = false;
+  api.mediaMode(true);
   updateHover();
 }
 
@@ -735,6 +753,7 @@ function closeLightbox() {
   if ($('lightbox').hidden) return;
   $('lightbox').hidden = true;
   $('lightbox-img').removeAttribute('src');
+  api.mediaMode(false);
   updateHover();
 }
 
@@ -1072,6 +1091,7 @@ function renderSettings() {
   $('hide-found').checked = settings.hideFound;
   $('show-captures').checked = !!settings.showInCaptures;
   $('minimap').checked = settings.minimap !== false;
+  $('collection-assist').checked = !!settings.collectionAssist;
   $('opacity').value = Math.round(settings.opacity * 100);
   $('opacity-value').textContent = `${Math.round(settings.opacity * 100)} %`;
   $('size').value = settings.markerSize;
@@ -1103,7 +1123,10 @@ $('keys-reset').addEventListener('click', async () => {
 });
 $('panel-handle').addEventListener('click', () => setPanel(true));
 $('close-spot').addEventListener('click', closeSpot);
-$('lightbox').addEventListener('click', closeLightbox);
+$('lightbox').addEventListener('click', (event) => {
+  if (event.target === $('lightbox')) closeLightbox();
+});
+$('lightbox-close').addEventListener('click', closeLightbox);
 $('spot-found').addEventListener('click', () => {
   if (spot) toggleFoundMarker(spot.index);
 });
@@ -1205,6 +1228,8 @@ api.on('tracker:status', (next) => {
 });
 
 api.on('view', (next) => {
+  // An enlarged photo (or a queued map-loss result) must never dismiss itself.
+  if (!$('lightbox').hidden) return;
   const wasLocked = !!target;
   if (next.locked) {
     const now = performance.now();
@@ -1250,11 +1275,20 @@ api.on('minimap', (pos) => {
   requestDraw();
 });
 api.on('nearby:done', () => {
+  collectionHint = null;
   nearbyDoneUntil = performance.now() + 1500;
   renderNearby();
   setTimeout(renderNearby, 1600);
 });
 api.on('notice', showToast);
+api.on('collection:hint', (hint) => {
+  collectionHint = hint;
+  renderNearby();
+  if (hint) setTimeout(() => {
+    if (collectionHint === hint) { collectionHint = null; renderNearby(); }
+  }, 6000);
+});
+$('collection-assist').addEventListener('change', (event) => api.saveSettings({ collectionAssist: event.target.checked }));
 api.on('panel:toggle', () => setPanel(!panelOpen));
 
 window.addEventListener('resize', resizeCanvas);

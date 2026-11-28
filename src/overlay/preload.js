@@ -1,7 +1,7 @@
 // Brücke zwischen Overlay-Fenster und Hauptprozess.
 const { contextBridge, ipcRenderer } = require('electron');
 
-const EVENTS = ['settings', 'found:all', 'found:changed', 'tracker:status', 'data:markers', 'view', 'minimap', 'nearby:done', 'notice', 'panel:toggle', 'cursor'];
+const EVENTS = ['collection:hint', 'settings', 'found:all', 'found:changed', 'tracker:status', 'data:markers', 'view', 'minimap', 'nearby:done', 'notice', 'panel:toggle', 'cursor'];
 
 contextBridge.exposeInMainWorld('overlayApi', {
   on: (channel, callback) => {
@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('overlayApi', {
   },
   mouse: (capture) => ipcRenderer.send('overlay:mouse', capture),
   keyboard: (wanted) => ipcRenderer.send('overlay:keyboard', wanted),
+  mediaMode: (wanted) => ipcRenderer.send('overlay:media-mode', wanted),
   saveSettings: (patch) => ipcRenderer.send('overlay:settings', patch),
   toggleFound: (id) => ipcRenderer.send('overlay:found-toggle', id),
   nearby: (id) => ipcRenderer.send('overlay:nearby', id),
@@ -22,5 +23,5 @@ contextBridge.exposeInMainWorld('overlayApi', {
   comments: (type, id, page) => ipcRenderer.invoke('overlay:comments', type, id, page),
   commentImage: (imagePath) => ipcRenderer.invoke('overlay:comment-image', imagePath),
   videoThumb: (videoId) => ipcRenderer.invoke('overlay:video-thumb', videoId),
-  openLink: (url) => ipcRenderer.send('overlay:open-link', url),
+  openLink: (url) => ipcRenderer.invoke('overlay:open-link', url),
 });

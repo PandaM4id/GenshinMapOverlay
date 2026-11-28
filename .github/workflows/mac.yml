@@ -34,14 +34,15 @@ jobs:
       # Ohne Apple-Entwicklerkonto: Ad-hoc-Signatur, sonst startet die App auf Apple Silicon nicht
       - name: Signieren und packen
         run: |
-          APP="dist/mac-arm64/Genshin Map Overlay.app"
+          APP="dist/mac-arm64/Genshin Collection Assist.app"
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep --strict --verbose=2 "$APP"
           VERSION=$(node -p "require('./package.json').version")
-          ditto -c -k --keepParent "$APP" "GenshinMapOverlay-$VERSION-mac-arm64.zip"
-          ls -la GenshinMapOverlay-*-mac-arm64.zip
+          ditto -c -k --keepParent "$APP" "GenshinCollectionAssist-$VERSION-mac-arm64.zip"
+          ls -la GenshinCollectionAssist-*-mac-arm64.zip
 
       - name: Ans Release hängen
-        run: gh release upload "${{ inputs.tag }}" GenshinMapOverlay-*-mac-arm64.zip --clobber
+        run: gh release upload "$RELEASE_TAG" GenshinCollectionAssist-*-mac-arm64.zip --clobber
         env:
+          RELEASE_TAG: ${{ inputs.tag }}
           GH_TOKEN: ${{ github.token }}

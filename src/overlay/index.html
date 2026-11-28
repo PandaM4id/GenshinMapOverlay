@@ -71,6 +71,12 @@
         <input id="hide-found" type="checkbox">
       </label>
 
+      <label class="pill setting" title="Experimental English reward recognition. Requires minimap markers. Confirm collections yourself.">
+        <span class="setting-name">Reward hints (English, experimental)</span>
+        <input id="collection-assist" type="checkbox">
+      </label>
+      <p class="hint">Enables minimap tracking. Reward text suggests a possible collection. Check the nearby item, then confirm. Nothing is marked automatically.</p>
+
       <div class="section-head">
         <h2 data-i18n="ui.sectionMarkers"></h2>
         <span id="enabled-count"></span>
@@ -133,8 +139,9 @@
   </aside>
 
   <div id="lightbox" class="lightbox" hidden>
+    <button id="lightbox-close" class="gi-btn small" type="button" aria-label="Close enlarged image">Close image ×</button>
     <img id="lightbox-img" alt="">
-    <span data-i18n="spot.lightboxClose"></span>
+    <span>Click outside the image or use Close image.</span>
   </div>
 
   <script src="../shared/i18n.js"></script>

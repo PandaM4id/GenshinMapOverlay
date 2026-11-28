@@ -20,13 +20,14 @@ const DEFAULTS = {
   // null = Setup bzw. Windows-Sprache
   language: null,
   // Oculi. Teleporter/Statuen nicht, die zeigt die Ingame-Karte schon
-  enabledTypes: ['o5', 'o6', 'o141', 'o194', 'o403', 'o508', 'o626', 'o694', 'o833'],
+  enabledTypes: ['o5', 'o6', 'o141', 'o194', 'o403', 'o508', 'o626', 'o694', 'o833', 'o17', 'o44', 'o45', 'o46', 'o269', 'o8'],
   hideFound: false,
   // false: Overlay fehlt in Aufnahmen, stört so auch den Tracker nicht
   showInCaptures: false,
   // Marker auf der Minimap (Weltansicht), aus: nur für 16:9 geprüft, an im Panel unter Einstellungen.
   // „In der Nähe“-Hinweis bis zu so vielen Kartenpixeln (z13)
   minimap: false,
+  collectionAssist: false,
   nearbyRadius: 7,
   opacity: 1,
   opacitySteps: [1, 0.75, 0.5],

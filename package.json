@@ -1,10 +1,10 @@
 {
-  "name": "genshin-map-overlay",
-  "productName": "Genshin Map Overlay",
-  "version": "1.1.5",
+  "name": "genshin-collection-assist",
+  "productName": "Genshin Collection Assist",
+  "version": "1.1.5-assist.2",
   "private": true,
   "author": "Genshin Map Overlay",
-  "description": "Shows interactive map markers on the Genshin Impact in-game map via image recognition, without touching the game.",
+  "description": "Experimental English reward hints with manual collection confirmation. Based on GenshinMapOverlay.",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
@@ -16,11 +16,14 @@
     "server:deploy": "wrangler pages deploy public --cwd server",
     "data:import-icons": "node server/tools/import-icons.js",
     "data:import-photos": "node server/tools/import-photos.js",
-    "dist:mac": "electron-builder --mac --arm64 --publish never"
+    "dist:mac": "electron-builder --mac --arm64 --publish never",
+    "test:collection": "node --test tools/collection-test.js && node tools/ocr-smoke.js",
+    "test:media": "node --test tools/media-test.js",
+    "dist:dir": "electron-builder --win --dir --publish never"
   },
   "build": {
-    "appId": "local.genshin-map-overlay",
-    "productName": "Genshin Map Overlay",
+    "appId": "local.genshin-collection-assist",
+    "productName": "Genshin Collection Assist",
     "files": [
       "src/**/*",
       "assets/**/*",
@@ -31,7 +34,8 @@
       "target": [
         "nsis"
       ],
-      "icon": "assets/icon.png"
+      "icon": "assets/icon.png",
+      "signAndEditExecutable": false
     },
     "nsis": {
       "oneClick": false,
@@ -39,14 +43,14 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Genshin Map Overlay",
+      "shortcutName": "Genshin Collection Assist",
       "runAfterFinish": true,
       "installerLanguages": [
         "en_US"
       ],
       "language": "1033",
       "include": "build/installer.nsh",
-      "artifactName": "GenshinMapOverlay-Setup-${version}.exe"
+      "artifactName": "GenshinCollectionAssist-Setup-${version}.exe"
     },
     "mac": {
       "target": [
@@ -64,17 +68,20 @@
         "LSUIElement": true,
         "NSScreenCaptureUsageDescription": "Genshin Map Overlay looks at the screen to find the in-game map and place the markers. Nothing is saved or sent."
       }
-    }
+    },
+    "asar": false
   },
   "devDependencies": {
     "electron": "^45.0.0",
     "electron-builder": "^26.15.3",
     "jpeg-js": "^0.4.4",
+    "jsdom": "^31.0.1",
     "pngjs": "^7.0.0",
     "sharp": "^0.35.5",
     "wrangler": "^4.152.0"
   },
   "dependencies": {
-    "@techstark/opencv-js": "^5.0.0-release.1"
+    "@techstark/opencv-js": "^5.0.0-release.1",
+    "tesseract.js": "^6.0.1"
   }
 }

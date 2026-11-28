@@ -1,0 +1,30 @@
+name: Windows checks and build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:collection
+      - run: npm run test:media
+      - run: npm run dist:dir
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Genshin-Collection-Assist-Windows
+          path: dist/win-unpacked/
+          if-no-files-found: error
+          retention-days: 14

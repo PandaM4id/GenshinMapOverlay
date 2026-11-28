@@ -39,6 +39,23 @@ let building = false;
 const recent = [];
 let lostFrame = null;
 let lastLockAt = 0;
+let rewardBusy = false;
+let lastRewardRead = 0;
+
+// Read only the reward area. Keep OCR off the map-tracking loop and send no images online.
+function readRewards(img) {
+  if (!settings.collectionAssist || !settings.minimap || !minimapShown || core.locked
+    || rewardBusy || performance.now() - lastRewardRead < 1500) return;
+  lastRewardRead = performance.now();
+  rewardBusy = true;
+  const crop = new OffscreenCanvas(Math.round(img.width * 0.42), Math.round(img.height * 0.65));
+  crop.getContext('2d').putImageData(img, 0, -Math.round(img.height * 0.2));
+  crop.convertToBlob({ type: 'image/png' })
+    .then((blob) => blob.arrayBuffer())
+    .then((bytes) => api.rewardFrame(new Uint8Array(bytes)))
+    .catch((err) => api.log(`Reward reader: ${err.message}`))
+    .finally(() => { rewardBusy = false; });
+}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // key = i18n-Schlüssel, übersetzt wird im Hauptprozess
@@ -356,6 +373,7 @@ async function loop() {
         reportMinimap(await minimap.step(frame.corner, now));
       }
       if (failures) status('ready', 'status.ready');
+      if (frame.full) readRewards(frame.full);
       failures = 0;
     } catch (err) {
       failures++;

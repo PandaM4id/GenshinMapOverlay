@@ -702,6 +702,7 @@ input[type="range"]::-webkit-slider-thumb {
   cursor: zoom-out;
 }
 .lightbox img {
+  cursor: default;
   max-width: 82vw;
   max-height: 82vh;
   border: calc(2 * var(--u)) solid var(--cream);

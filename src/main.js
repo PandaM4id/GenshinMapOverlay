@@ -14,6 +14,16 @@ const { ProfileStore } = require('./data/profiles');
 const backup = require('./data/backup');
 const TILESET = require('./data/tileset');
 const hotkeyHelper = require('./hotkey-helper');
+const { rewardSignal, EvidenceGate } = require('./collection/evidence');
+const { RewardReader } = require('./collection/reader');
+const rewardReader = new RewardReader();
+const evidenceGate = new EvidenceGate();
+// Keep this experimental build's profiles and settings separate from the installed overlay.
+app.setName('Genshin Collection Assist');
+app.setPath('userData', path.join(app.getPath('appData'), 'Genshin Collection Assist'));
+let rewardReading = false;
+let rewardFailed = false;
+let minimapFreshAt = 0;
 
 const ICON_PATH = path.join(__dirname, '..', 'assets', 'icon.png');
 // Windows: Admin-/UIPI-Themen, Tasten-Helfer, Genshin-Start. macOS: Panel über Vollbild, Aufnahme-Freigabe
@@ -31,6 +41,7 @@ let markerData = null;
 let overlayWin;
 let trackerWin;
 let profileWin = null;
+let imageViewing = false;
 let tray;
 let quitting = false;
 let saveTimer;
@@ -65,7 +76,9 @@ const bridge = new hotkeyHelper.HotkeyBridge({
     }
     if (connected) {
       state.hotkeyErrors = errors;
-      notify(errors.length ? tr('notice.helperActivePartial', { keys: hotkeyErrorText() }) : tr('notice.helperActive'));
+      // Nearby-marker changes re-register shortcuts frequently. Keep successful
+      // registrations silent; only surface actual shortcut conflicts.
+      if (errors.length) notify(tr('notice.helperActivePartial', { keys: hotkeyErrorText() }));
       sendToOverlay('settings', publicSettings());
       updateTrayMenu();
     } else {
@@ -101,6 +114,7 @@ if (hotkeyHelper.isHelperProcess()) {
 
 app.on('before-quit', () => {
   quitting = true;
+  rewardReader.stop().catch(() => {});
   timers.forEach((timer) => clearInterval(timer));
   if (found) found.flush();
 });
@@ -227,6 +241,10 @@ function createOverlay() {
   // Kommt nur an, wenn Chromiums Kindfenster fehlt: dann verschluckt das Overlay jeden Klick
   if (IS_WIN) overlayWin.hookWindowMessage(WM_MOUSEACTIVATE, () => setTimeout(repairOverlay, 0));
   overlayWin.webContents.on('did-finish-load', () => {
+    if (imageViewing) {
+      imageViewing = false;
+      sendToTracker('tracker:settings', trackerSettings());
+    }
     if (state.keyCapture) {
       state.keyCapture = false;
       registerHotkeys();
@@ -306,6 +324,7 @@ function pollCursor() {
 
 function createTracker() {
   trackerWin = new BrowserWindow({
+    title: 'Collection Assist background tracker',
     show: false,
     width: 400,
     height: 300,
@@ -367,6 +386,7 @@ function publicSettings() {
     hideFound: cfg.hideFound,
     showInCaptures: cfg.showInCaptures,
     minimap: cfg.minimap,
+    collectionAssist: cfg.collectionAssist,
     nearbyRadius: cfg.nearbyRadius,
     opacity: cfg.opacity,
     markerSize: cfg.markerSize,
@@ -378,11 +398,12 @@ function publicSettings() {
 function trackerSettings() {
   const display = targetDisplay();
   return {
-    active: cfg.active,
+    active: cfg.active && !imageViewing,
     levels: cfg.referenceLevels,
     tileset: TILESET,
     fps: cfg.trackingFps,
     searchIntervalMs: cfg.searchIntervalMs,
+    collectionAssist: cfg.collectionAssist,
     minimap: cfg.minimap,
     displaySize: { width: display.size.width * display.scaleFactor, height: display.size.height * display.scaleFactor },
   };
@@ -572,6 +593,9 @@ function profileName(id) {
 
 // Fundliste des aktiven Profils; kaputte Datei → neueste Sicherung, mit Hinweis
 function openFound() {
+  evidenceGate.reset();
+  state.nearby = null;
+  sendToOverlay('collection:hint', null);
   found = new FoundStore(profiles.foundFile(profiles.active), {
     backupDir: backupDir(),
     onError: (err) => {
@@ -669,7 +693,7 @@ function showProfiles() {
     fullscreenable: false,
     alwaysOnTop: true,
     backgroundColor: '#2a303f',
-    title: 'Genshin Map Overlay',
+    title: 'Choose profile — Collection Assist',
     icon: ICON_PATH,
     webPreferences: {
       preload: path.join(__dirname, 'profiles', 'preload.js'),
@@ -695,6 +719,15 @@ function fitProfiles(height) {
   const [width, outer] = profileWin.getSize();
   profileWin.setPosition(Math.round(area.x + (area.width - width) / 2), Math.round(area.y + (area.height - outer) / 2));
   profileWin.show();
+  // A Windows launcher can override the first ShowWindow call with SW_HIDE.
+  // Retry after that startup instruction has been consumed, so the picker
+  // cannot remain an empty hidden surface on top of the desktop.
+  if (!profileWin.isVisible()) {
+    const picker = profileWin;
+    setImmediate(() => {
+      if (alive(picker)) { picker.show(); picker.focus(); }
+    });
+  }
   profileWin.focus();
 }
 
@@ -711,7 +744,7 @@ const HOTKEY_ACTIONS = {
 // Marker in der Nähe (Minimap) als gefunden markieren
 function markNearby() {
   const id = state.nearby;
-  if (id === null || found.ids.has(id)) return;
+  if (!cfg.active || state.locked || Date.now() - minimapFreshAt > 1500 || id === null || found.ids.has(id)) return;
   found.toggle(id);
   sendToOverlay('found:changed', { id, found: true });
   sendToOverlay('nearby:done', id);
@@ -949,6 +982,13 @@ ipcMain.on('overlay:settings', (event, patch) => {
   const allowed = {};
   if (Array.isArray(patch.enabledTypes)) allowed.enabledTypes = patch.enabledTypes.filter((t) => /^o\d+$/.test(t));
   if (typeof patch.hideFound === 'boolean') allowed.hideFound = patch.hideFound;
+  if (typeof patch.collectionAssist === 'boolean') {
+    allowed.collectionAssist = patch.collectionAssist;
+    if (patch.collectionAssist) allowed.minimap = true;
+    evidenceGate.reset();
+    evidenceGate.setMarker(state.nearby);
+    sendToOverlay('collection:hint', null);
+  }
   if (typeof patch.showInCaptures === 'boolean') {
     allowed.showInCaptures = patch.showInCaptures;
     overlayWin.setContentProtection(!patch.showInCaptures);
@@ -956,6 +996,7 @@ ipcMain.on('overlay:settings', (event, patch) => {
   if (Number.isFinite(patch.opacity)) allowed.opacity = Math.min(1, Math.max(0.2, patch.opacity));
   if (Number.isFinite(patch.markerSize)) allowed.markerSize = Math.min(48, Math.max(14, patch.markerSize));
   updateSettings(allowed);
+  if (typeof patch.collectionAssist === 'boolean') sendToTracker('tracker:settings', trackerSettings());
   if (typeof patch.minimap === 'boolean') setMinimap(patch.minimap);
 });
 
@@ -1015,10 +1056,24 @@ ipcMain.handle('overlay:video-thumb', async (event, videoId) => {
   }
 });
 
-// Nur http(s) an den Standardbrowser
-ipcMain.on('overlay:open-link', (event, url) => {
-  if (!fromOverlay(event) || typeof url !== 'string' || !/^https?:\/\/\S+$/i.test(url)) return;
-  shell.openExternal(url);
+ipcMain.on('overlay:media-mode', (event, wanted) => {
+  if (!fromOverlay(event) || typeof wanted !== 'boolean') return;
+  imageViewing = wanted;
+  sendToTracker('tracker:settings', trackerSettings());
+});
+
+// Open guides in the user's default browser and report launch failures.
+ipcMain.handle('overlay:open-link', async (event, url) => {
+  if (!fromOverlay(event)) return { ok: false };
+  const link = require('./shared/media').youtubeLink(url);
+  if (!link) return { ok: false };
+  try {
+    await shell.openExternal(link.url);
+    return { ok: true };
+  } catch (err) {
+    log(`Video failed: ${err.message}`);
+    return { ok: false };
+  }
 });
 
 // Tracker
@@ -1097,12 +1152,46 @@ ipcMain.on('overlay:nearby', (event, id) => {
   const next = Number.isFinite(id) ? id : null;
   if (next === state.nearby) return;
   state.nearby = next;
+  evidenceGate.setMarker(next);
+  sendToOverlay('collection:hint', null);
   updateNearbyHotkey();
 });
 
 // Spielfigur auf der Minimap (Kartenpixel) oder null
 ipcMain.on('tracker:minimap', (event, pos) => {
-  if (fromTracker(event)) sendToOverlay('minimap', pos);
+  if (!fromTracker(event)) return;
+  minimapFreshAt = pos ? Date.now() : 0;
+  if (!pos) {
+    evidenceGate.reset();
+    state.nearby = null;
+    updateNearbyHotkey();
+    sendToOverlay('collection:hint', null);
+  }
+  sendToOverlay('minimap', pos);
+});
+
+ipcMain.handle('tracker:reward-frame', async (event, bytes) => {
+  if (!fromTracker(event) || rewardReading || rewardFailed || !cfg.collectionAssist || !cfg.active
+    || !cfg.minimap || state.locked || Date.now() - minimapFreshAt > 1500) return;
+  const snapshot = evidenceGate.snapshot(Date.now());
+  if (!snapshot || found.ids.has(snapshot.id) || !(bytes instanceof Uint8Array)
+    || bytes.length > 2000000 || bytes.length < 8) return;
+  const png = Buffer.from(bytes);
+  if (!png.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) return;
+  rewardReading = true;
+  try {
+    const result = await rewardReader.recognize(png);
+    const signal = rewardSignal(result.text, result.confidence);
+    if (signal && cfg.collectionAssist && cfg.active && cfg.minimap && !state.locked
+      && Date.now() - minimapFreshAt < 1500 && !found.ids.has(snapshot.id)
+      && evidenceGate.accept(snapshot, Date.now())) {
+      sendToOverlay('collection:hint', { id: snapshot.id, signal });
+    }
+  } catch (err) {
+    rewardFailed = true;
+    log(`Reward reader unavailable: ${err.message}`);
+    notify('Reward hints unavailable. Manual marking still works. Restart the overlay to retry.');
+  } finally { rewardReading = false; }
 });
 
 // Profil-Abfrage
